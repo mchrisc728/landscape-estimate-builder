@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+instance/
+
+# Private pricing - never commit
+rates.local.json
+
+# Editor settings
+.idea/

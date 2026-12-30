@@ -1,0 +1,11 @@
+{
+  "_comment": "Made-up numbers. Copy this file to rates.local.json and set your own rates. rates.local.json is git-ignored, so your pricing never gets committed. Any job type left out keeps the sample rate.",
+  "retaining_wall": { "rate": 50.00, "material_share": 0.30 },
+  "patio": { "rate": 55.00 },
+  "flagstone": { "rate": 80.00 },
+  "walkway": { "rate": 60.00 },
+  "relay_pavers": { "rate": 20.00 },
+  "gravel": { "rate": 6.00 },
+  "fence": { "rate": 40.00 },
+  "cleanup": { "rate": 60.00 }
+}

@@ -1,0 +1,37 @@
+* { box-sizing: border-box; }
+body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0; background: #f6f5f1; color: #1f1f1d; }
+main { max-width: 640px; margin: 2rem auto; padding: 0 1rem; }
+h1 { font-size: 1.6rem; font-weight: 600; margin-bottom: .25rem; }
+.sub { color: #5f5e5a; margin-top: 0; }
+.card { background: #fff; border: 1px solid #e3e1da; border-radius: 12px; padding: 1.25rem 1.5rem; margin-top: 1.25rem; }
+label { display: block; font-size: .9rem; font-weight: 500; margin: .9rem 0 .3rem; }
+input, select, textarea { width: 100%; padding: .55rem .65rem; border: 1px solid #cfcdc4; border-radius: 8px; font: inherit; background: #fff; }
+textarea { min-height: 4.5rem; }
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1rem; }
+.check { display: flex; align-items: center; gap: .5rem; margin-top: 1rem; font-weight: 400; }
+.check input { width: auto; }
+.hint { font-size: .8rem; color: #6f6e69; margin: .25rem 0 0; }
+button, .button { display: inline-block; margin-top: 1.25rem; padding: .65rem 1.2rem; border-radius: 8px; border: 1px solid #1f1f1d; background: #1f1f1d; color: #fff; font: inherit; font-weight: 500; cursor: pointer; text-decoration: none; }
+.button.secondary { background: #fff; color: #1f1f1d; }
+.error { background: #fcebeb; color: #791f1f; border-radius: 8px; padding: .65rem .85rem; margin-top: 1rem; }
+table { width: 100%; border-collapse: collapse; margin-top: .5rem; }
+td, th { text-align: left; padding: .55rem .25rem; border-bottom: 1px solid #eceae3; vertical-align: top; }
+td.amount, th.amount { text-align: right; white-space: nowrap; }
+.detail { color: #5f5e5a; font-size: .85rem; }
+.total td { font-weight: 600; border-bottom: none; font-size: 1.05rem; }
+.cash td { color: #3b6d11; border-bottom: none; }
+.meta { color: #5f5e5a; font-size: .9rem; }
+.actions { display: flex; gap: .75rem; flex-wrap: wrap; }
+.hidden { display: none; }
+button.secondary { background: #fff; color: #1f1f1d; }
+button.small { margin-top: .6rem; padding: .4rem .8rem; font-size: .85rem; }
+button.qb { background: #2ca01c; border-color: #2ca01c; }
+.inline { display: flex; gap: .5rem; align-items: stretch; }
+.inline button { margin-top: 0; white-space: nowrap; }
+.lot { background: #f4f8ee; border: 1px solid #d6e5c3; border-radius: 8px; padding: .65rem .85rem; margin-top: .6rem; font-size: .9rem; }
+.lot p { margin: 0; }
+.lot-title { font-weight: 600; margin-bottom: .35rem !important; }
+.lot-error { color: #791f1f; }
+.lot dl { display: grid; grid-template-columns: auto 1fr; gap: .15rem .9rem; margin: .25rem 0 .4rem; }
+.lot dt { color: #5f5e5a; }
+.lot dd { margin: 0; }

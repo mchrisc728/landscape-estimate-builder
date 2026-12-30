@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ est.job.name }} estimate</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<main>
+  <h1>{{ est.job.name }}</h1>
+  <p class="sub">
+    {{ est.quantity }} {{ {'sqft': 'sq ft', 'lf': 'linear ft', 'hour': 'hours'}[est.job.unit] }}
+    at ${{ '{:,.2f}'.format(est.unit_price) }} per {{ est.job.unit }} all-in
+  </p>
+
+  <div class="card">
+    {% if est.inputs.customer or est.inputs.address %}
+    <p class="meta">{{ est.inputs.customer }}{% if est.inputs.customer and est.inputs.address %} · {% endif %}{{ est.inputs.address }}</p>
+    {% endif %}
+    <table>
+      <thead><tr><th>Item</th><th class="amount">Amount</th></tr></thead>
+      <tbody>
+      {% for line in est.lines %}
+        <tr>
+          <td>{{ line.label }}<div class="detail">{{ line.detail }}</div></td>
+          <td class="amount">{% if line.amount < 0 %}-${{ '{:,.2f}'.format(-line.amount) }}{% else %}${{ '{:,.2f}'.format(line.amount) }}{% endif %}</td>
+        </tr>
+      {% endfor %}
+        <tr class="total"><td>Total</td><td class="amount">${{ '{:,.2f}'.format(est.total) }}</td></tr>
+        {% if est.inputs.cash_discount %}
+        <tr class="cash"><td>Cash price ({{ (est.inputs.cash_discount * 100) | round | int }}% off)</td>
+          <td class="amount">${{ '{:,.0f}'.format(est.cash_price) }}</td></tr>
+        {% endif %}
+      </tbody>
+    </table>
+    {% if est.inputs.notes %}<p class="meta"><strong>Notes:</strong> {{ est.inputs.notes }}</p>{% endif %}
+  </div>
+
+  {% if qb_error %}<div class="error" role="alert">{{ qb_error }}</div>{% endif %}
+
+  <div class="actions">
+    <form method="post" action="{{ url_for('estimate_pdf') }}">
+      {% for key, value in values.items() %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+      <button type="submit">Download PDF</button>
+    </form>
+    {% if qb_configured %}
+    <form method="post" action="{{ url_for('quickbooks_estimate') }}" target="_blank">
+      {% for key, value in values.items() %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+      <button type="submit" class="qb">{% if qb_connected %}Send to QuickBooks{% else %}Connect &amp; send to QuickBooks{% endif %}</button>
+    </form>
+    {% endif %}
+    <a class="button secondary" href="javascript:history.back()">Edit job</a>
+  </div>
+  {% if qb_configured %}
+  <p class="hint">Send to QuickBooks saves a draft estimate and opens it there. Nothing goes to the customer until you review it and click Send in QuickBooks.</p>
+  {% endif %}
+</main>
+</body>
+</html>

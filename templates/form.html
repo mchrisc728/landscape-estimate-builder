@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Estimate builder</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<main>
+  <h1>Estimate builder</h1>
+  <p class="sub">Enter the job measurements to get a priced estimate and a PDF for the customer.</p>
+  <p class="hint">{% if private_rates %}Using your private rates from rates.local.json.{% else %}Using sample rates. Add rates.local.json to use your own.{% endif %}</p>
+
+  {% if error %}<div class="error" role="alert">{{ error }}</div>{% endif %}
+
+  <form class="card" method="post" action="{{ url_for('estimate') }}">
+    <label for="customer">Customer name</label>
+    <input id="customer" name="customer" value="{{ values.get('customer', '') }}">
+
+    <label for="address">Job address</label>
+    <div class="inline">
+      <input id="address" name="address" value="{{ values.get('address', '') }}" autocomplete="street-address">
+      <button type="button" id="lookup" class="secondary">Look up lot</button>
+    </div>
+    <p class="hint">Philadelphia addresses: pulls lot and yard size from city property records.</p>
+    <div id="lot" class="lot hidden" aria-live="polite"></div>
+
+    <label for="job_type">Job type</label>
+    <select id="job_type" name="job_type" required>
+      {% for job in job_types %}
+      <option value="{{ job.key }}" data-measured-by="{{ job.measured_by }}"
+              {% if values.get('job_type') == job.key %}selected{% endif %}>
+        {{ job.name }} (${{ '%.2f' % job.rate }}/{{ job.unit }})
+      </option>
+      {% endfor %}
+    </select>
+
+    <div class="row" id="dims">
+      <div>
+        <label for="length">Length (ft)</label>
+        <input id="length" name="length" inputmode="decimal" value="{{ values.get('length', '') }}">
+      </div>
+      <div id="width-field">
+        <label for="width" id="width-label">Width (ft)</label>
+        <input id="width" name="width" inputmode="decimal" value="{{ values.get('width', '') }}">
+      </div>
+    </div>
+
+    <div id="hours-field" class="hidden">
+      <label for="hours">Crew hours</label>
+      <input id="hours" name="hours" inputmode="decimal" value="{{ values.get('hours', '') }}">
+    </div>
+
+    <label for="difficulty">Site difficulty</label>
+    <select id="difficulty" name="difficulty">
+      {% for key, upcharge in difficulties.items() %}
+      <option value="{{ key }}" {% if values.get('difficulty', 'standard') == key %}selected{% endif %}>
+        {{ key | capitalize }}{% if upcharge %} (+{{ (upcharge * 100) | round | int }}%){% endif %}
+      </option>
+      {% endfor %}
+    </select>
+    <p class="hint">Moderate or hard for drainage, slopes, curves, roots or limited access.</p>
+
+    <label class="check" id="demo-field">
+      <input type="checkbox" name="include_demolition" {% if values.get('include_demolition') %}checked{% endif %}>
+      Include demolition of existing structure
+    </label>
+
+    <div class="row">
+      <div>
+        <label for="delivery_fee">Delivery fee ($)</label>
+        <input id="delivery_fee" name="delivery_fee" inputmode="decimal" value="{{ values.get('delivery_fee', '') }}">
+      </div>
+      <div>
+        <label for="cash_discount">Cash discount (%)</label>
+        <input id="cash_discount" name="cash_discount" inputmode="decimal" value="{{ values.get('cash_discount', '5') }}">
+      </div>
+    </div>
+
+    <label for="notes">Notes for the customer</label>
+    <textarea id="notes" name="notes">{{ values.get('notes', '') }}</textarea>
+
+    <button type="submit">Build estimate</button>
+  </form>
+</main>
+<script>
+  const select = document.getElementById("job_type");
+  function update() {
+    const by = select.selectedOptions[0].dataset.measuredBy;
+    document.getElementById("dims").classList.toggle("hidden", by === "hours");
+    document.getElementById("width-field").classList.toggle("hidden", by !== "area");
+    document.getElementById("hours-field").classList.toggle("hidden", by !== "hours");
+    document.getElementById("demo-field").classList.toggle("hidden", by === "hours");
+    document.getElementById("width-label").textContent =
+      select.value === "retaining_wall" ? "Height (ft, incl. buried course)" : "Width (ft)";
+  }
+  select.addEventListener("change", update);
+  update();
+
+  // Lot lookup: public City of Philadelphia property data
+  const lot = document.getElementById("lot");
+  const fmt = n => n == null ? "unknown" : Math.round(n).toLocaleString();
+  let yard = null, frontage = null;
+
+  function showLot(html) { lot.innerHTML = html; lot.classList.remove("hidden"); }
+
+  document.getElementById("lookup").addEventListener("click", async () => {
+    const address = document.getElementById("address").value.trim();
+    if (!address) { showLot("<p class='lot-error'>Enter the job address first.</p>"); return; }
+    showLot("<p>Looking up " + address.replace(/[<>&]/g, "") + "…</p>");
+    try {
+      const resp = await fetch("{{ url_for('property_lookup') }}?address=" + encodeURIComponent(address));
+      const d = await resp.json();
+      if (!resp.ok) { showLot("<p class='lot-error'></p>"); lot.querySelector("p").textContent = d.error; return; }
+      yard = d.yard_sqft; frontage = d.frontage;
+      const house = d.footprint_source === "living area"
+        ? fmt(d.footprint_sqft) + " sq ft (estimated from living area)"
+        : fmt(d.footprint_sqft) + " sq ft" + (d.buildings > 1 ? " (" + d.buildings + " buildings)" : "");
+      showLot(
+        "<p class='lot-title'></p>" +
+        "<dl>" +
+        "<dt>Lot</dt><dd>" + fmt(d.lot_sqft) + " sq ft" +
+          (d.frontage && d.depth ? " (" + d.frontage + " × " + d.depth + " ft)" : "") + "</dd>" +
+        "<dt>Buildings</dt><dd>" + house + "</dd>" +
+        "<dt>Est. yard</dt><dd><strong>" + fmt(d.yard_sqft) + " sq ft</strong></dd>" +
+        "</dl>" +
+        "<p class='hint'>Yard = lot minus buildings. It still includes driveways, walks and patios, so measure on site before quoting.</p>" +
+        (d.yard_sqft ? "<button type='button' id='use-yard' class='secondary small'>Use yard size for length × width</button>" : "")
+      );
+      lot.querySelector(".lot-title").textContent = d.address + (d.building_type ? " · " + d.building_type : "");
+      const use = document.getElementById("use-yard");
+      if (use) use.addEventListener("click", useYard);
+    } catch (e) {
+      showLot("<p class='lot-error'>Couldn't reach the lookup. Check the connection and try again.</p>");
+    }
+  });
+
+  function useYard() {
+    // Width = lot frontage when known; length = yard area / width
+    const width = frontage && frontage < yard ? frontage : 1;
+    document.getElementById("width").value = width;
+    document.getElementById("length").value = Math.round(yard / width * 10) / 10;
+    if (select.selectedOptions[0].dataset.measuredBy !== "area") {
+      const gravel = [...select.options].find(o => o.value === "gravel");
+      if (gravel) { select.value = "gravel"; update(); }
+    }
+    document.getElementById("length").focus();
+  }
+</script>
+</body>
+</html>

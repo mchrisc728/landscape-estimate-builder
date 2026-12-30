@@ -51,6 +51,8 @@ A 24 ft × 4 ft retaining wall with demolition and delivery, at the made-up rate
 | **Total** | **$5,520.00** |
 | Cash price (5% off, rounded down to $10) | $5,240.00 |
 
+The app's PDF for this job: [`docs/sample-estimate.pdf`](docs/sample-estimate.pdf).
+
 ## Run it
 
 Requires Python 3.11+.
@@ -126,6 +128,7 @@ The button stays hidden until you add keys. To turn it on:
 ```
 app.py           Flask routes
 estimator/       pricing, PDF, lot lookup and QuickBooks code
+docs/            sample PDF
 templates/       form and estimate pages
 static/          styles
 tests/           pytest suite
